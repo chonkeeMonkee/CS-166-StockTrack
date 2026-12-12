@@ -1,0 +1,10 @@
+ticker,company_name,exchange,sector_id
+AAPL,Apple Inc.,NASDAQ,1
+MSFT,Microsoft Corp.,NASDAQ,1
+NVDA,NVIDIA Corp.,NASDAQ,1
+JNJ,Johnson & Johnson,NYSE,2
+PFE,Pfizer Inc.,NYSE,2
+JPM,JPMorgan Chase & Co.,NYSE,3
+XOM,Exxon Mobil Corp.,NYSE,4
+AMZN,Amazon.com Inc.,NASDAQ,5
+TSLA,Tesla Inc.,NASDAQ,5

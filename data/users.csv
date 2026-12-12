@@ -1,0 +1,6 @@
+user_id,username,email,role,join_date
+1,admin_kim,kim@example.com,admin,2025-01-05
+2,brandon_y,brandon@example.com,investor,2025-02-10
+3,maria_l,maria@example.com,investor,2025-03-15
+4,devon_t,devon@example.com,investor,2025-04-20
+5,sam_new,sam@example.com,investor,2025-06-01

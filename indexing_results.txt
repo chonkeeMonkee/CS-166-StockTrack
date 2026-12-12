@@ -1,0 +1,143 @@
+QUERY 1: all trades in one portfolio
+
+DROP INDEX
+
+                                                          QUERY PLAN                                                          
+------------------------------------------------------------------------------------------------------------------------------
+ Gather Merge  (cost=5432.20..5440.75 rows=75 width=29) (actual time=15.600..16.319 rows=75.00 loops=1)
+   Workers Planned: 1
+   Workers Launched: 1
+   Buffers: shared hit=2263
+   ->  Sort  (cost=4432.19..4432.30 rows=44 width=29) (actual time=13.041..13.042 rows=37.50 loops=2)
+         Sort Key: trade_date DESC
+         Sort Method: quicksort  Memory: 26kB
+         Buffers: shared hit=2263
+         Worker 0:  Sort Method: quicksort  Memory: 26kB
+         ->  Parallel Seq Scan on trade  (cost=0.00..4430.99 rows=44 width=29) (actual time=0.063..12.965 rows=37.50 loops=2)
+               Filter: (portfolio_id = 2500)
+               Rows Removed by Filter: 149970
+               Buffers: shared hit=2225
+ Planning:
+   Buffers: shared hit=127
+ Planning Time: 2.914 ms
+ Execution Time: 16.882 ms
+(17 rows)
+
+CREATE INDEX
+ANALYZE
+--- AFTER (idx_trade_portfolio) ---
+                                                              QUERY PLAN                                                               
+---------------------------------------------------------------------------------------------------------------------------------------
+ Sort  (cost=263.67..263.85 rows=75 width=29) (actual time=0.376..0.377 rows=75.00 loops=1)
+   Sort Key: trade_date DESC
+   Sort Method: quicksort  Memory: 28kB
+   Buffers: shared hit=75 read=2
+   ->  Bitmap Heap Scan on trade  (cost=4.88..261.33 rows=75 width=29) (actual time=0.316..0.364 rows=75.00 loops=1)
+         Recheck Cond: (portfolio_id = 2500)
+         Heap Blocks: exact=75
+         Buffers: shared hit=75 read=2
+         ->  Bitmap Index Scan on idx_trade_portfolio  (cost=0.00..4.86 rows=75 width=0) (actual time=0.307..0.307 rows=75.00 loops=1)
+               Index Cond: (portfolio_id = 2500)
+               Index Searches: 1
+               Buffers: shared read=2
+ Planning:
+   Buffers: shared hit=27 read=1
+ Planning Time: 0.660 ms
+ Execution Time: 0.598 ms
+(16 rows)
+
+QUERY 2: every closing price on one date
+
+
+
+DROP INDEX
+
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Index Scan using pricehistory_pkey on pricehistory  (cost=0.42..2624.00 rows=498 width=9) (actual time=0.023..3.812 rows=509.00 loops=1)
+   Index Cond: (price_date = '2026-11-17'::date)
+   Index Searches: 501
+   Buffers: shared hit=2102
+ Planning:
+   Buffers: shared hit=30
+ Planning Time: 0.229 ms
+ Execution Time: 3.827 ms
+(8 rows)
+
+CREATE INDEX
+ANALYZE
+
+                                                             QUERY PLAN                                                              
+-------------------------------------------------------------------------------------------------------------------------------------
+ Bitmap Heap Scan on pricehistory  (cost=9.70..1588.01 rows=681 width=9) (actual time=0.078..0.327 rows=509.00 loops=1)
+   Recheck Cond: (price_date = '2026-11-17'::date)
+   Heap Blocks: exact=501
+   Buffers: shared hit=501 read=3
+   ->  Bitmap Index Scan on idx_pricehistory_date  (cost=0.00..9.53 rows=681 width=0) (actual time=0.039..0.039 rows=509.00 loops=1)
+         Index Cond: (price_date = '2026-11-17'::date)
+         Index Searches: 1
+         Buffers: shared read=3
+ Planning:
+   Buffers: shared hit=11 read=1
+ Planning Time: 0.055 ms
+ Execution Time: 0.345 ms
+(12 rows)
+
+QUERY 3: an index that does NOT help
+
+DROP INDEX
+
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=5872.41..5872.42 rows=1 width=8) (actual time=13.310..14.062 rows=1.00 loops=1)
+   Buffers: shared hit=2225
+   ->  Gather  (cost=5872.19..5872.40 rows=2 width=8) (actual time=13.259..14.056 rows=2.00 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2225
+         ->  Partial Aggregate  (cost=4872.19..4872.20 rows=1 width=8) (actual time=11.769..11.769 rows=1.00 loops=2)
+               Buffers: shared hit=2225
+               ->  Parallel Seq Scan on trade  (cost=0.00..4430.99 rows=176479 width=0) (actual time=0.033..8.067 rows=150005.50 loops=2)
+                     Filter: ((trade_type)::text = 'buy'::text)
+                     Rows Removed by Filter: 2
+                     Buffers: shared hit=2225
+ Planning:
+   Buffers: shared hit=6
+ Planning Time: 0.363 ms
+ Execution Time: 14.243 ms
+(16 rows)
+
+CREATE INDEX
+ANALYZE
+
+                                                                QUERY PLAN                                                                
+------------------------------------------------------------------------------------------------------------------------------------------
+ Finalize Aggregate  (cost=5872.39..5872.40 rows=1 width=8) (actual time=12.290..12.837 rows=1.00 loops=1)
+   Buffers: shared hit=2225
+   ->  Gather  (cost=5872.18..5872.39 rows=2 width=8) (actual time=12.258..12.835 rows=2.00 loops=1)
+         Workers Planned: 1
+         Workers Launched: 1
+         Buffers: shared hit=2225
+         ->  Partial Aggregate  (cost=4872.18..4872.19 rows=1 width=8) (actual time=11.263..11.264 rows=1.00 loops=2)
+               Buffers: shared hit=2225
+               ->  Parallel Seq Scan on trade  (cost=0.00..4430.99 rows=176474 width=0) (actual time=0.004..7.667 rows=150005.50 loops=2)
+                     Filter: ((trade_type)::text = 'buy'::text)
+                     Rows Removed by Filter: 2
+                     Buffers: shared hit=2225
+ Planning:
+   Buffers: shared hit=5 read=1
+ Planning Time: 0.053 ms
+ Execution Time: 12.850 ms
+(16 rows)
+
+DROP INDEX
+Index sizes (the storage trade-off)
+       indexname       |  size   
+-----------------------+---------
+ idx_pricehistory_date | 2632 kB
+ idx_trade_portfolio   | 2016 kB
+ idx_trade_ticker      | 2328 kB
+ pricehistory_pkey     | 11 MB
+ trade_pkey            | 6600 kB
+(5 rows)
+
